@@ -26,6 +26,7 @@ let StorageModule = StorageModule_1 = class StorageModule {
 };
 exports.StorageModule = StorageModule;
 exports.StorageModule = StorageModule = StorageModule_1 = __decorate([
+    (0, common_1.Global)(),
     (0, common_1.Module)({})
 ], StorageModule);
 //# sourceMappingURL=storage.module.js.map
