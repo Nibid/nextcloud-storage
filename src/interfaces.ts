@@ -1,5 +1,5 @@
 export interface StorageOptions {
- url:string;
+ path:string;
  username:string;
  password:string;   
 }

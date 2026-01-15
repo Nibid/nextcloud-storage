@@ -12,7 +12,8 @@ export class StorageModule {
       providers: [{
         provide: STORAGE_OPTIONS,
         useValue: options,
-      },StorageService],
+      },StorageService
+    ],
       exports: [StorageService],
     };
   }
