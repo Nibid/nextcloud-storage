@@ -71,7 +71,8 @@ export class StorageService {
         throw new Error('OCS Response missing URL');
       }
 
-      return `${ocsData.url}/preview`;
+     const suffix = this.getShareSuffix(fileName);
+     return `${ocsData.url}${suffix}`;
    
     } catch (error) {
       this.logger.error(`Failed to create share: ${error.message}`);
@@ -79,4 +80,14 @@ export class StorageService {
     }
   }
     
+  private getShareSuffix(fileName: string): string {
+  const ext = fileName.split('.').pop()?.toLowerCase();
+
+  if (ext === 'gif') {
+    return '/download';
+  }
+
+  return '/preview';
+}
+
 }
