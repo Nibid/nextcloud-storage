@@ -15,10 +15,15 @@ let StorageModule = StorageModule_1 = class StorageModule {
     static register(options) {
         return {
             module: StorageModule_1,
-            providers: [{
+            providers: [
+                {
                     provide: constants_1.STORAGE_OPTIONS,
-                    useValue: options,
-                }, storage_service_1.StorageService
+                    useValue: {
+                        rootFolder: 'uploads',
+                        ...options,
+                    },
+                },
+                storage_service_1.StorageService,
             ],
             exports: [storage_service_1.StorageService],
         };

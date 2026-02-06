@@ -4,8 +4,11 @@ export declare class StorageService {
     private readonly client;
     private readonly ocsUrl;
     private readonly logger;
+    private readonly rootFolder;
     constructor(options: StorageOptions);
-    uploadFile(fileName: string, buffer: Buffer): Promise<void>;
-    getPublicUrl(fileName: string): Promise<string>;
-    private createShare;
+    uploadFile(fileName: string, buffer: Buffer, folder?: string): Promise<string>;
+    getPublicUrl(relativePath: string): Promise<string>;
+    listFiles(folder?: string): Promise<import("webdav").FileStat[]>;
+    private ensureDirectoryExists;
+    private getShareSuffix;
 }

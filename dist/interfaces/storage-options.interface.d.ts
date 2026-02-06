@@ -1,5 +1,7 @@
 export interface StorageOptions {
-    path: string;
+    baseUrl: string;
     username: string;
     password: string;
+    path: string;
+    rootFolder?: string;
 }

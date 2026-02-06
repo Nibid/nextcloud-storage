@@ -11,11 +11,16 @@ export class StorageModule {
   static register(options: StorageOptions): DynamicModule {
     return {
       module: StorageModule,
-      providers: [{
-        provide: STORAGE_OPTIONS,
-        useValue: options,
-      },StorageService
-    ],
+      providers: [
+        {
+          provide: STORAGE_OPTIONS,
+          useValue: {
+            rootFolder: 'uploads',
+            ...options,
+          },
+        },
+        StorageService,
+      ],
       exports: [StorageService],
     };
   }

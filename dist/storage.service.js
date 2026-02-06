@@ -15,41 +15,39 @@ var StorageService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StorageService = void 0;
 const common_1 = require("@nestjs/common");
-const webdav_1 = require("webdav");
+const axios_1 = require("axios");
+const nextcloud_client_util_1 = require("./utils/nextcloud-client.util");
 const constants_1 = require("./constants");
 const constants_2 = require("./constants");
-const common_2 = require("@nestjs/common");
-const axios_1 = require("axios");
-const constants_3 = require("./constants");
 let StorageService = StorageService_1 = class StorageService {
     constructor(options) {
         this.options = options;
-        this.logger = new common_2.Logger(StorageService_1.name);
-        const webdavUrl = `${constants_2.NEXTCLOUD_BASE_URL}${constants_2.NEXTCLOUD_WEBDAV_SUFFIX}/${this.options.path}`;
-        this.ocsUrl = `${constants_2.NEXTCLOUD_BASE_URL}${constants_2.NEXTCLOUD_OCS_SUFFIX}`;
-        this.client = (0, webdav_1.createClient)(webdavUrl, {
-            username: this.options.username,
-            password: this.options.password,
-        });
+        this.logger = new common_1.Logger(StorageService_1.name);
+        const { client, ocsUrl, rootFolder } = (0, nextcloud_client_util_1.createNextcloudClient)(options);
+        this.client = client;
+        this.ocsUrl = ocsUrl;
+        this.rootFolder = rootFolder;
     }
-    async uploadFile(fileName, buffer) {
+    async uploadFile(fileName, buffer, folder = 'misc') {
+        const dirPath = `/${this.rootFolder}/${folder}`;
+        const filePath = `${dirPath}/${fileName}`;
         try {
-            await this.client.putFileContents(`/${fileName}`, buffer);
+            await this.ensureDirectoryExists(dirPath);
+            await this.client.putFileContents(filePath, buffer);
+            return `${folder}/${fileName}`;
         }
         catch (error) {
-            this.logger.error(`Upload failed for ${fileName}: ${error.message}`);
+            this.logger.error(`Upload failed (${filePath}): ${error.message}`, error.stack);
             throw new Error('Could not upload file to storage');
         }
     }
-    async getPublicUrl(fileName) {
-        return this.createShare(fileName);
-    }
-    async createShare(fileName) {
+    async getPublicUrl(relativePath) {
         try {
-            const response = await axios_1.default.post(`${this.ocsUrl}?format=${constants_3.OCS_RESPONSE_FORMAT}`, {
-                path: '/' + fileName,
-                shareType: constants_3.OCS_SHARE_TYPE_PUBLIC,
-                permissions: constants_3.OCS_PERMISSION_READ,
+            const fullPath = `/${this.rootFolder}/${relativePath}`;
+            const response = await axios_1.default.post(`${this.ocsUrl}?format=${constants_2.OCS_RESPONSE_FORMAT}`, {
+                path: fullPath,
+                shareType: constants_2.OCS_SHARE_TYPE_PUBLIC,
+                permissions: constants_2.OCS_PERMISSION_READ,
             }, {
                 auth: {
                     username: this.options.username,
@@ -57,19 +55,53 @@ let StorageService = StorageService_1 = class StorageService {
                 },
                 headers: {
                     'OCS-APIRequest': 'true',
-                    'Content-Type': 'application/json'
                 },
             });
-            const ocsData = response.data.ocs.data;
-            if (!ocsData || !ocsData.url) {
-                throw new Error('OCS Response missing URL');
+            const url = response.data?.ocs?.data?.url;
+            if (!url) {
+                throw new Error('OCS response missing URL');
             }
-            return `${ocsData.url}/preview`;
+            return `${url}${this.getShareSuffix(relativePath)}`;
         }
         catch (error) {
-            this.logger.error(`Failed to create share: ${error.message}`);
-            throw new Error('Could not create share');
+            this.logger.error(`Public URL generation failed (${relativePath}): ${error.message}`, error.stack);
+            throw new Error('Could not generate public URL');
         }
+    }
+    async listFiles(folder = '') {
+        const path = `/${this.rootFolder}/${folder}`;
+        try {
+            return await this.client.getDirectoryContents(path, {
+                deep: false,
+            });
+        }
+        catch (error) {
+            this.logger.error(`Failed to list files (${path}): ${error.message}`, error.stack);
+            throw new Error('Could not fetch files');
+        }
+    }
+    async ensureDirectoryExists(path) {
+        const exists = await this.client.exists(path);
+        if (!exists) {
+            await this.client.createDirectory(path);
+        }
+    }
+    getShareSuffix(filePath) {
+        const ext = filePath.split('.').pop()?.toLowerCase();
+        const previewable = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+        const downloadOnly = [
+            'xls',
+            'xlsx',
+            'csv',
+            'doc',
+            'docx',
+            'ppt',
+            'pptx',
+        ];
+        if (previewable.includes(ext)) {
+            return '/preview';
+        }
+        return '/download';
     }
 };
 exports.StorageService = StorageService;
