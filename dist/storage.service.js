@@ -80,6 +80,19 @@ let StorageService = StorageService_1 = class StorageService {
             throw new Error('Could not fetch files');
         }
     }
+    async getFileBuffer(relativePath) {
+        const fullPath = `/${this.rootFolder}/${relativePath}`;
+        try {
+            return (await this.client.getFileContents(fullPath, {
+                format: 'binary',
+            }));
+        }
+        catch (error) {
+            const message = error?.message || 'Unknown error';
+            this.logger.error(`Failed to fetch file (${relativePath}): ${message}`, error?.stack);
+            throw new Error('Could not fetch file from storage');
+        }
+    }
     async ensureDirectoryExists(path) {
         const exists = await this.client.exists(path);
         if (!exists) {

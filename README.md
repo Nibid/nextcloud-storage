@@ -74,6 +74,11 @@ export class AppService {
       url: publicUrl,
     };
   }
+
+  async downloadFile(relativePath: string) {
+    const buffer = await this.storageService.getFileBuffer(relativePath);
+    return buffer;
+  }
   
   async listFiles() {
     // List contents of the root folder (or configured rootFolder)
@@ -100,6 +105,12 @@ Generates a public link for a file.
 - **Returns**: A public URL string.
     - If the file is an image/pdf, it appends `/preview`.
     - Otherwise, it appends `/download`.
+
+### `getFileBuffer(relativePath: string): Promise<Buffer>`
+
+Retrieves the file content as a buffer.
+- **relativePath**: Path to the file.
+- **Returns**: Buffer containing file data.
 
 ### `listFiles(folder?: string): Promise<FileStat[]>`
 

@@ -9,6 +9,7 @@ export declare class StorageService {
     uploadFile(fileName: string, buffer: Buffer, folder?: string): Promise<string>;
     getPublicUrl(relativePath: string): Promise<string>;
     listFiles(folder?: string): Promise<import("webdav").FileStat[]>;
+    getFileBuffer(relativePath: string): Promise<Buffer>;
     private ensureDirectoryExists;
     private getShareSuffix;
 }

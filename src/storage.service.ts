@@ -142,6 +142,34 @@ export class StorageService {
     }
   }
 
+  /**
+   * Retrieves the raw buffer of a file from storage.
+   *
+   * @param {string} relativePath - The relative path of the file (e.g. 'misc/image.png').
+   * @returns {Promise<Buffer>} The file content as a Buffer.
+   * @throws {Error} If the file cannot be fetched.
+   *
+   * @example
+   * const buffer = await storageService.getFileBuffer('misc/image.png');
+   */
+  async getFileBuffer(relativePath: string): Promise<Buffer> {
+    const fullPath = `/${this.rootFolder}/${relativePath}`;
+
+    try {
+      return (await this.client.getFileContents(fullPath, {
+        format: 'binary',
+      })) as Buffer;
+    } catch (error) {
+      const message = error?.message || 'Unknown error';
+      this.logger.error(
+        `Failed to fetch file (${relativePath}): ${message}`,
+        error?.stack,
+      );
+      throw new Error('Could not fetch file from storage');
+    }
+  }
+
+
   private async ensureDirectoryExists(path: string) {
     const exists = await this.client.exists(path);
     if (!exists) {
