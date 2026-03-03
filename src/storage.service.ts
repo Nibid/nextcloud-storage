@@ -170,12 +170,18 @@ export class StorageService {
   }
 
 
-  private async ensureDirectoryExists(path: string) {
-    const exists = await this.client.exists(path);
-    if (!exists) {
-      await this.client.createDirectory(path);
-    }
-  }
+private async ensureDirectoryExists(path: string) {
+     const exists = await this.client.exists(path);
+     if (!exists) {
+       try {
+         await this.client.createDirectory(path, { recursive: true });
+       } catch (error) {
+         if (!error?.message?.includes('409')) {
+           throw error;
+         }
+       }
+     }
+   }
 
   private getShareSuffix(filePath: string): string {
     const ext = filePath.split('.').pop()?.toLowerCase();
