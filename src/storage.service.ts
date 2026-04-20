@@ -169,19 +169,71 @@ export class StorageService {
     }
   }
 
+  /**
+ * Deletes a file from Nextcloud storage.
+ *
+ * @param {string} relativePath - The relative path of the file (e.g. 'misc/image.png').
+ * @returns {Promise<void>}
+ * @throws {Error} If the file does not exist or deletion fails.
+ *
+ * @example
+ * await storageService.deleteFile('misc/avatar.png');
+ */
+  async deleteFile(relativePath: string): Promise<void> {
+    const fullPath = `/${this.rootFolder}/${relativePath}`;
 
-private async ensureDirectoryExists(path: string) {
-     const exists = await this.client.exists(path);
-     if (!exists) {
-       try {
-         await this.client.createDirectory(path, { recursive: true });
-       } catch (error) {
-         if (!error?.message?.includes('409')) {
-           throw error;
-         }
-       }
-     }
-   }
+    try {
+      const exists = await this.client.exists(fullPath);
+
+      if (!exists) {
+        throw new Error(`File not found: ${relativePath}`);
+      }
+
+      await this.client.deleteFile(fullPath);
+    } catch (error) {
+      const message = error?.message || 'Unknown error';
+
+      this.logger.error(
+        `Failed to delete file (${relativePath}): ${message}`,
+        error?.stack,
+      );
+
+      throw new Error('Could not delete file from storage');
+    }
+  }
+
+  /**
+ * Deletes multiple files from storage.
+ *
+ * @param {string[]} relativePaths
+ * @returns {Promise<void>}
+ */
+  async deleteFiles(relativePaths: string[]): Promise<void> {
+    try {
+      await Promise.all(
+        relativePaths.map((path) => this.deleteFile(path)),
+      );
+    } catch (error) {
+      this.logger.error(
+        `Bulk delete failed: ${error.message}`,
+        error.stack,
+      );
+      throw new Error('Could not delete some files');
+    }
+  }
+
+  private async ensureDirectoryExists(path: string) {
+    const exists = await this.client.exists(path);
+    if (!exists) {
+      try {
+        await this.client.createDirectory(path, { recursive: true });
+      } catch (error) {
+        if (!error?.message?.includes('409')) {
+          throw error;
+        }
+      }
+    }
+  }
 
   private getShareSuffix(filePath: string): string {
     const ext = filePath.split('.').pop()?.toLowerCase();

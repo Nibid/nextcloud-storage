@@ -10,6 +10,8 @@ export declare class StorageService {
     getPublicUrl(relativePath: string): Promise<string>;
     listFiles(folder?: string): Promise<import("webdav").FileStat[]>;
     getFileBuffer(relativePath: string): Promise<Buffer>;
+    deleteFile(relativePath: string): Promise<void>;
+    deleteFiles(relativePaths: string[]): Promise<void>;
     private ensureDirectoryExists;
     private getShareSuffix;
 }

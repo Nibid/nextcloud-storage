@@ -93,10 +93,41 @@ let StorageService = StorageService_1 = class StorageService {
             throw new Error('Could not fetch file from storage');
         }
     }
+    async deleteFile(relativePath) {
+        const fullPath = `/${this.rootFolder}/${relativePath}`;
+        try {
+            const exists = await this.client.exists(fullPath);
+            if (!exists) {
+                throw new Error(`File not found: ${relativePath}`);
+            }
+            await this.client.deleteFile(fullPath);
+        }
+        catch (error) {
+            const message = error?.message || 'Unknown error';
+            this.logger.error(`Failed to delete file (${relativePath}): ${message}`, error?.stack);
+            throw new Error('Could not delete file from storage');
+        }
+    }
+    async deleteFiles(relativePaths) {
+        try {
+            await Promise.all(relativePaths.map((path) => this.deleteFile(path)));
+        }
+        catch (error) {
+            this.logger.error(`Bulk delete failed: ${error.message}`, error.stack);
+            throw new Error('Could not delete some files');
+        }
+    }
     async ensureDirectoryExists(path) {
         const exists = await this.client.exists(path);
         if (!exists) {
-            await this.client.createDirectory(path);
+            try {
+                await this.client.createDirectory(path, { recursive: true });
+            }
+            catch (error) {
+                if (!error?.message?.includes('409')) {
+                    throw error;
+                }
+            }
         }
     }
     getShareSuffix(filePath) {
